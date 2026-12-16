@@ -6,6 +6,11 @@ A native macOS screenshot utility built with Swift and AppKit. Capture a region 
 
 ![咔嚓的选区、标注和悬浮工具栏，使用合成测试图](docs/Preview.png)
 
+## 1.0.2
+
+- 添加编号时，标注工具栏保持可见，像素放大镜不再闪现。
+- 文字标注采用透明输入框，编辑和确认时使用相同的字体和定位。按回车确认，按 Esc 取消当前文字。
+
 ## 从源码构建 · Build from source
 
 当前构建脚本面向 Apple Silicon 和 macOS 14 及以上版本。需要 Apple Command Line Tools 或 Xcode，建议使用 macOS 15 或更高版本的 SDK。无第三方依赖。
@@ -29,7 +34,7 @@ For Apple Silicon Macs running macOS 14 or later. Use a recent Xcode or Command 
 
 移动鼠标预览窗口，单击选中窗口，拖动框选。每次在一块显示器内选择，⌘A 选满当前屏幕。悬停在四边或四角时会显示方向箭头，拖动可调整大小。放大镜显示屏幕内像素坐标和颜色。
 
-从左到右依次为选择、矩形、椭圆、箭头、画笔、文字、马赛克、编号、识别、贴图、撤销、重做、保存、取消和复制。画完后切回左侧指针，可移动或删除标注。方向键逐像素移动当前标注或选区。输入文字时回车先结束输入。
+从左到右依次为选择、矩形、椭圆、箭头、画笔、文字、马赛克、编号、识别、贴图、撤销、重做、保存、取消和复制。画完后切回左侧指针，可移动或删除标注。方向键逐像素移动当前标注或选区。
 
 |操作|效果|
 |---|---|
@@ -47,6 +52,7 @@ For Apple Silicon Macs running macOS 14 or later. Use a recent Xcode or Command 
 | 命令 | 用途 |
 |---|---|
 | `bash test.sh` | 用合成图检查裁剪、标注、图像导出与本机 OCR。测试会短暂显示偏好设置。 |
+| `bash annotation-test.sh` | 用合成图检查编号时的放大镜、工具栏和四档字号下的文字定位。 |
 | `bash overlay-test.sh` | 在图形桌面测试选区缩放和覆盖窗口的位置。需要终端的屏幕录制权限，会短暂显示测试色块并读取屏幕帧，不保存桌面截图。 |
 | `bash package.sh` | 构建应用后生成本机使用的 DMG，未经 Developer ID 签名和公证。 |
 

@@ -95,7 +95,7 @@
     precondition(check.marks[0].rect.minX == 80)
     check.tool = .text
     check.mouseDown(with: event(.leftMouseDown, 140, 240))
-    check.field?.stringValue = "OP123"
+    check.field?.string = "OP123"
     check.finishText()
     precondition(check.marks.last?.text == "OP123")
     print("PASS: mosaic confinement, move, undo, text entry")
