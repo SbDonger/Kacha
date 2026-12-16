@@ -1,6 +1,4 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p build
-swiftc -D TESTING -swift-version 5 -target arm64-apple-macos14 Sources/*.swift -o build/OverlayTest
-build/OverlayTest --overlay-test
+exec bash run-tests.sh overlay

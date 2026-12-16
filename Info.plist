@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>local.garden.kacha</string>
-<key>CFBundleName</key><string>咔嚓</string>
-<key>CFBundleExecutable</key><string>Kacha</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleIconFile</key><string>Kacha</string>
-<key>CFBundleVersion</key><string>3</string>
-<key>CFBundleShortVersionString</key><string>1.0.2</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>LSUIElement</key><true/>
-<key>NSHighResolutionCapable</key><true/>
-<key>NSScreenCaptureUsageDescription</key><string>按下截图快捷键时获取屏幕画面，仅在本机处理。</string>
-</dict></plist>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>Kacha</string>
+	<key>CFBundleIconFile</key>
+	<string>Kacha</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.garden.kacha</string>
+	<key>CFBundleName</key>
+	<string>咔嚓</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.3</string>
+	<key>CFBundleVersion</key>
+	<string>4</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>按下截图快捷键时获取屏幕画面，仅在本机处理。</string>
+</dict>
+</plist>

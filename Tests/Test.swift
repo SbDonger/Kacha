@@ -45,13 +45,12 @@
       c.toolbar()
       precondition(c.bar.subviews.count >= 15)
       if t == .move { continue }
-      c.checkpoint()
       var m = Mark(
         tool: t,
         points: [CGPoint(x: t.rawValue * 80, y: 120), CGPoint(x: t.rawValue * 80 + 60, y: 190)])
       m.text = "1"
       precondition(m.hits(m.points[0]) || t == .oval)
-      c.marks.append(m)
+      c.edit { c.marks.append(m) }
     }
     c.history(false)
     precondition(c.marks.count == 6)

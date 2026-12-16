@@ -5,13 +5,20 @@ func encoded(_ image: CGImage, _ jpg: Bool) -> Data? {
   NSBitmapImageRep(cgImage: image).representation(
     using: jpg ? .jpeg : .png, properties: jpg ? [.compressionFactor: 0.94] : [:])
 }
-func copyImage(_ image: CGImage) {
-  guard let data = encoded(image, false) else { return }
-  let pb = NSPasteboard.general
-  pb.clearContents()
-  pb.setData(data, forType: .png)
-  if let tiff = NSBitmapImageRep(cgImage: image).tiffRepresentation {
-    pb.setData(tiff, forType: .tiff)
+enum Clipboard {
+  enum Failure: Error { case encoding, write }
+
+  static func copyImage(_ image: CGImage, to board: NSPasteboard = .general) throws {
+    // Prepare a complete item before replacing the existing clipboard contents.
+    let item = NSPasteboardItem()
+    guard let png = encoded(image, false), item.setData(png, forType: .png) else {
+      throw Failure.encoding
+    }
+    if let tiff = NSBitmapImageRep(cgImage: image).tiffRepresentation {
+      item.setData(tiff, forType: .tiff)
+    }
+    board.clearContents()
+    guard board.writeObjects([item]) else { throw Failure.write }
   }
 }
 func writeImage(_ image: CGImage, _ folder: URL, _ jpg: Bool, _ date: Date) throws -> URL {
@@ -41,7 +48,10 @@ func save(_ image: CGImage) {
     panel.nameFieldStringValue = "咔嚓.png"
     panel.message = "保存失败，请另选位置。" + error.localizedDescription
     if panel.runModal() == .OK, let url = panel.url {
-      do { try encoded(image, false)?.write(to: url, options: .atomic) } catch {
+      do {
+        guard let data = encoded(image, false) else { throw CocoaError(.fileWriteUnknown) }
+        try data.write(to: url, options: .atomic)
+      } catch {
         alert("保存失败", error.localizedDescription)
       }
     }
@@ -102,7 +112,8 @@ final class Pin: FloatingWindow {
   }
   @objc func selectItem(_ sender: NSMenuItem) {
     switch sender.tag {
-    case 0: copyImage(image)
+    case 0:
+      do { try Clipboard.copyImage(image) } catch { alert("未能复制贴图", "请重试或选择保存。") }
     case 1: save(image)
     case 2: setContentSize(initial)
     case 3...6: alphaValue = 1 - CGFloat(sender.tag - 3) * 0.25
@@ -155,8 +166,7 @@ final class TextPanel: NSWindow, NSWindowDelegate {
   @objc func copyAll() {
     let pb = NSPasteboard.general
     pb.clearContents()
-    pb.setString(text.string, forType: .string)
-    copyButton.title = "已复制"
+    copyButton.title = pb.setString(text.string, forType: .string) ? "已复制" : "复制失败，重试"
   }
   func windowWillClose(_ notification: Notification) { app.panels.removeAll { $0 === self } }
 }

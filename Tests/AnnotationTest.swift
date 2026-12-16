@@ -92,6 +92,49 @@
     precondition(c.field?.frame.origin == expected)
     c.field?.cancelOperation(nil)
     precondition(c.field == nil && c.marks.count == 1)
+    c.marks = []
+    c.selection = CGRect(x: 190, y: 120, width: 330, height: 330)
+    c.toolbar()
+    c.mouseDown(with: event(.leftMouseDown))
+    let sample = "咔嚓 Kacha 记录每个细节\nSwift · 文字标注自动换行"
+    let editor = c.field!
+    editor.insertText(sample, replacementRange: NSRange(location: NSNotFound, length: 0))
+    precondition(editor.string == sample && c.selection.contains(editor.frame))
+    let box = editor.frame
+    precondition(box.height > editor.style.size * 2)
+    let lines = frame("wrap-editing")
+    editor.insertNewline(nil)
+    precondition(c.field == nil && c.marks.last?.rect == box && c.marks.last?.text == sample)
+    let drawn = frame("wrap-committed")
+    // Compare the red glyph coverage across all lines. Exclude the border.
+    func ink(_ rep: NSBitmapImageRep) -> [Int] {
+      let a = rep.pixelsWide / 800
+      var rows = [Int]()
+      for y in Int(500 - box.maxY) * a..<Int(500 - box.minY) * a {
+        var count = 0
+        for x in Int(box.minX) * a..<Int(box.maxX) * a {
+          let color = rep.colorAt(x: x, y: y)!.usingColorSpace(.sRGB)!
+          if color.redComponent - color.greenComponent > 0.4 { count += 1 }
+        }
+        rows.append(count)
+      }
+      return rows
+    }
+    let editedRows = ink(lines)
+    let savedRows = ink(drawn)
+    precondition(
+      editedRows == savedRows && savedRows.suffix(savedRows.count / 2).contains(where: { $0 > 0 }),
+      "Wrapped text changed")
+    c.mouseDown(with: event(.leftMouseDown))
+    let field = c.field!
+    let excess = String(repeating: "长文本 abc123 ", count: 256)
+    field.insertText(excess, replacementRange: NSRange(location: NSNotFound, length: 0))
+    precondition(field.string.isEmpty && c.notice != nil, "Oversize paste must not be truncated")
+    field.string = excess
+    precondition(!c.finishText() && c.field === field && c.notice != nil)
+    field.cancelOperation(nil)
+    precondition(c.field == nil && c.notice == nil && c.marks.count == 1)
+    print("PASS: line wrapping, editing/commit geometry, overflow and cancellation")
     w.close()
     if down.0 > up.0 + 100 || editing.0 > 1000 || editing.1 == Int.max || editing.1 != done.1
       || editing.2 != done.2

@@ -5,16 +5,27 @@ final class Canvas: NSView {
   var selection = CGRect.zero, highlight = CGRect.zero
   var point = CGPoint(x: -1, y: -1), start = CGPoint.zero, original = CGRect.zero
   var tool = Tool.move
-  enum Drag {
-    case none, select, resize, move
-    case mark(Int)
-    case draw
+  enum Drag: Equatable {
+    case none, select, resize, move, mark
+    case draw(Int)
   }
   var drag = Drag.none
   var resizeOffset = CGPoint.zero
-  var marks = [Mark](), past = [[Mark]](), future = [[Mark]](), chosen: Int?
+  var marks = [Mark]()
+  var chosen: Int?
+  var edits = EditHistory()
+  var snapshot: EditSnapshot {
+    get { EditSnapshot(selection: selection, marks: marks) }
+    set {
+      selection = newValue.selection
+      marks = newValue.marks
+      chosen = nil
+    }
+  }
   var field: AnnotationEditor?
-  let bar = NSView()
+  var notice: String? { didSet { needsDisplay = true } }
+  var copyToClipboard: (CGImage) throws -> Void = { try Clipboard.copyImage($0) }
+  let bar = CanvasToolbar()
   var tracking: NSTrackingArea?
   init(_ image: CGImage, _ size: CGSize, _ windows: [CGRect]) {
     raw = image
@@ -22,12 +33,8 @@ final class Canvas: NSView {
     frames = windows
     scale = CGFloat(image.width) / size.width
     super.init(frame: CGRect(origin: .zero, size: size))
-    bar.wantsLayer = true
-    bar.layer?.backgroundColor = NSColor(white: 0.11, alpha: 0.98).cgColor
-    bar.layer?.cornerRadius = 10
-    bar.appearance = NSAppearance(named: .darkAqua)
+    bar.onAction = { [weak self] action in self?.performAction(action) }
     addSubview(bar)
-    bar.isHidden = true
   }
   required init?(coder: NSCoder) { fatalError() }
   override var acceptsFirstResponder: Bool { true }
@@ -50,11 +57,11 @@ final class Canvas: NSView {
   func hover(_ p: CGPoint) {
     guard active else { return }
     point = p
-    if selection.isEmpty {
-      highlight =
-        prefs.bool(forKey: "snap")
-        ? (frames.first { $0.contains(p) }?.intersection(bounds) ?? .zero) : .zero
-    }
+    // Once selected, hovering changes the cursor only. Avoid repainting all marks.
+    guard selection.isEmpty else { return }
+    highlight =
+      prefs.bool(forKey: "snap")
+      ? (frames.first { $0.contains(p) }?.intersection(bounds) ?? .zero) : .zero
     needsDisplay = true
   }
   override func mouseEntered(with e: NSEvent) {
@@ -75,205 +82,38 @@ final class Canvas: NSView {
   }
   override func cursorUpdate(with event: NSEvent) { updatePointer(event.locationInWindow) }
 
-  // Hit-test the full perimeter. The corresponding handle determines which axes move.
-  func resizeHandle(at p: CGPoint) -> CGPoint? {
-    let r = selection
-    guard !r.isEmpty, r.insetBy(dx: -6, dy: -6).contains(p) else { return nil }
-    func axis(_ v: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
-      let middle = (low + high) / 2
-      let edge = v < middle ? low : high
-      return abs(v - edge) <= 6 ? edge : middle
-    }
-    let h = CGPoint(x: axis(p.x, r.minX, r.maxX), y: axis(p.y, r.minY, r.maxY))
-    return h.x == r.midX && h.y == r.midY ? nil : h
+  override func draw(_ dirtyRect: NSRect) { drawCanvas() }
+  func edit(_ change: () -> Void) {
+    edits.begin(snapshot)
+    change()
+    edits.commit(snapshot)
+    toolbar()
   }
-  func updatePointer(_ p: CGPoint) {
-    guard active else { return }
-    if case .resize = drag { return }
-    if !bar.isHidden && bar.frame.contains(p) {
-      NSCursor.arrow.set()
-      return
+  // A command may arrive between mouseDown and mouseUp. Ignore all trailing drag
+  // events after cancellation; they no longer own a mark in the document.
+  @discardableResult func cancelGesture() -> Bool {
+    guard drag != .none else { return false }
+    if let previous = edits.cancel() {
+      snapshot = previous
+    } else if case .select = drag {
+      selection = original
+      highlight = .zero
     }
-    if let field, field.frame.contains(p) {
-      NSCursor.iBeam.set()
-      return
-    }
-    guard let h = resizeHandle(at: p) else {
-      NSCursor.crosshair.set()
-      return
-    }
-    let r = selection
-    if #available(macOS 15.0, *) {
-      let position: NSCursor.FrameResizePosition
-      if h.x == r.midX {
-        position = h.y == r.maxY ? .top : .bottom
-      } else if h.y == r.midY {
-        position = h.x == r.minX ? .left : .right
-      } else if h.y == r.maxY {
-        position = h.x == r.minX ? .topLeft : .topRight
-      } else {
-        position = h.x == r.minX ? .bottomLeft : .bottomRight
-      }
-      NSCursor.frameResize(position: position, directions: .all).set()
-    } else if h.x == r.midX {
-      NSCursor.resizeUpDown.set()
-    } else if h.y == r.midY {
-      NSCursor.resizeLeftRight.set()
-    } else {
-      let symbol =
-        (h.x == r.minX) == (h.y == r.maxY)
-        ? "arrow.up.left.and.arrow.down.right" : "arrow.up.right.and.arrow.down.left"
-      if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "缩放") {
-        NSCursor(image: image, hotSpot: CGPoint(x: image.size.width / 2, y: image.size.height / 2))
-          .set()
-      } else {
-        NSCursor.resizeLeftRight.set()
-      }
-    }
-  }
-  var handles: [CGPoint] {
-    let r = selection
-    return [r.minX, r.midX, r.maxX].flatMap { x in
-      [r.minY, r.midY, r.maxY].map { CGPoint(x: x, y: $0) }
-    }.enumerated().compactMap { $0.offset == 4 ? nil : $0.element }
-  }
-  override func draw(_ dirtyRect: NSRect) {
-    source.draw(in: bounds)
-    let r = selection.isEmpty ? highlight : selection
-    NSColor.black.withAlphaComponent(0.44).setFill()
-    let mask = NSBezierPath(rect: bounds)
-    if !r.isEmpty { mask.append(NSBezierPath(rect: r)) }
-    mask.windingRule = .evenOdd
-    mask.fill()
-    if !r.isEmpty {
-      NSGraphicsContext.saveGraphicsState()
-      r.clip()
-      for m in marks { m.draw(source) }
-      if let f = field {
-        let guide = NSBezierPath(
-          roundedRect: f.frame.insetBy(dx: -4, dy: -2), xRadius: 4, yRadius: 4)
-        NSColor.white.withAlphaComponent(0.75).setStroke()
-        guide.lineWidth = 2
-        guide.stroke()
-        NSColor.systemTeal.withAlphaComponent(0.8).setStroke()
-        guide.lineWidth = 1
-        guide.stroke()
-      }
-      if let i = chosen, i < marks.count {
-        NSColor.systemCyan.setStroke()
-        NSBezierPath(rect: marks[i].rect.insetBy(dx: -4, dy: -4)).stroke()
-      }
-      NSGraphicsContext.restoreGraphicsState()
-      NSColor.systemCyan.set()
-      NSBezierPath(rect: r).stroke()
-      if !selection.isEmpty {
-        for h in handles {
-          NSBezierPath(ovalIn: CGRect(x: h.x - 3, y: h.y - 3, width: 6, height: 6)).fill()
-        }
-      }
-      let tag = CGRect(
-        x: min(r.minX, bounds.width - 122), y: max(0, min(bounds.height - 24, r.maxY + 3)),
-        width: 122, height: 23)
-      badge("\(Int((r.width*scale).rounded())) × \(Int((r.height*scale).rounded()))", tag)
-    }
-    let showGlass: Bool
-    switch drag {
-    case .select, .resize: showGlass = true
-    default: showGlass = selection.isEmpty
-    }
-    if showGlass && bounds.contains(point) && prefs.bool(forKey: "glass")
-      && active && field == nil
-    {
-      glass()
-    }
-  }
-  func badge(_ text: String, _ r: CGRect) {
-    NSColor(white: 0.06, alpha: 0.92).setFill()
-    NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
-    (text as NSString).draw(
-      at: CGPoint(x: r.minX + 7, y: r.minY + 4),
-      withAttributes: [
-        .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .medium),
-        .foregroundColor: NSColor.white,
-      ])
-  }
-  func glass() {
-    let x = min(raw.width - 1, max(0, Int(point.x * scale)))
-    let y = min(raw.height - 1, max(0, Int((bounds.height - point.y) * scale)))
-    guard let pix = raw.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)),
-      let c = NSBitmapImageRep(cgImage: pix).colorAt(x: 0, y: 0)?.usingColorSpace(.sRGB)
-    else { return }
-    let rgb = [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()) }
-    let anchor = CGPoint(
-      x: point.x + 200 < bounds.width ? point.x + 20 : point.x - 196,
-      y: point.y > 180 ? point.y - 176 : point.y + 20)
-    badge(
-      String(
-        format: "X %d  Y %d\nRGB %d %d %d\n#%02X%02X%02X", x, y, rgb[0], rgb[1], rgb[2], rgb[0],
-        rgb[1], rgb[2]), CGRect(origin: anchor, size: .init(width: 176, height: 158)))
-    let dest = CGRect(x: anchor.x + 4, y: anchor.y + 50, width: 168, height: 104)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current?.imageInterpolation = .none
-    source.draw(
-      in: dest,
-      from: CGRect(
-        x: CGFloat(x - 10) / scale, y: bounds.height - CGFloat(y + 7) / scale, width: 21 / scale,
-        height: 13 / scale), operation: .sourceOver, fraction: 1)
-    NSColor.systemCyan.setStroke()
-    NSBezierPath(rect: CGRect(x: dest.midX - 4, y: dest.midY - 4, width: 8, height: 8)).stroke()
-    NSGraphicsContext.restoreGraphicsState()
-  }
-  func render() -> CGImage {
-    let r = selection
-    return bitmap(
-      max(1, Int((r.width * scale).rounded())), max(1, Int((r.height * scale).rounded()))
-    ) {
-      let c = NSGraphicsContext.current!.cgContext
-      c.scaleBy(x: scale, y: scale)
-      c.translateBy(x: -r.minX, y: -r.minY)
-      source.draw(in: bounds)
-      for m in marks { m.draw(source) }
-    }
-  }
-  func checkpoint() {
-    past.append(marks)
-    if past.count > 100 { past.removeFirst() }
-    future = []
+    drag = .none
+    toolbar()
+    return true
   }
   func history(_ redo: Bool) {
-    chosen = nil
-    if redo {
-      if let m = future.popLast() {
-        past.append(marks)
-        marks = m
-      }
-    } else if let m = past.popLast() {
-      future.append(marks)
-      marks = m
-    }
-    needsDisplay = true
-  }
-  func aligned(_ p: CGPoint) -> CGPoint {
-    CGPoint(
-      x: min(bounds.width, max(0, (p.x * scale).rounded() / scale)),
-      y: min(bounds.height, max(0, (p.y * scale).rounded() / scale)))
-  }
-  func shift(_ dx: CGFloat, _ dy: CGFloat) {
-    if let i = chosen {
-      marks[i].points = marks[i].points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }
-    } else {
-      let x = min(bounds.width - selection.maxX, max(-selection.minX, dx))
-      let y = min(bounds.height - selection.maxY, max(-selection.minY, dy))
-      selection = selection.offsetBy(dx: x, dy: y)
-      for i in marks.indices {
-        marks[i].points = marks[i].points.map { CGPoint(x: $0.x + x, y: $0.y + y) }
-      }
-    }
-    needsDisplay = true
+    guard !cancelGesture() else { return }
+    let state = snapshot
+    if let target = redo ? edits.redo(state) : edits.undo(state) { snapshot = target }
+    toolbar()
   }
   override func mouseDown(with e: NSEvent) {
     guard active else { return }
-    finishText()
+    notice = nil
+    cancelGesture()
+    guard finishText() else { return }
     window?.makeKey()
     window?.makeFirstResponder(self)
     start = aligned(e.locationInWindow)
@@ -287,7 +127,7 @@ final class Canvas: NSView {
       return
     }
     if e.clickCount == 2 && selection.contains(start) {
-      output(14)
+      output(.copy)
       return
     }
     if let h = resizeHandle(at: e.locationInWindow) {
@@ -299,55 +139,68 @@ final class Canvas: NSView {
       if tool == .move {
         if let i = marks.lastIndex(where: { $0.hits(start) }) {
           chosen = i
-          drag = .mark(i)
-          checkpoint()
+          drag = .mark
         } else {
           drag = .move
         }
       } else if tool == .text {
         let f = AnnotationEditor(at: start, in: selection)
+        guard f.fit().fits else {
+          notice = AnnotationEditor.overflowMessage
+          return
+        }
         field = f
         addSubview(f)
         needsDisplay = true
         window?.makeFirstResponder(f)
         return
       } else {
-        checkpoint()
         var m = Mark(tool: tool, points: [start, start])
         if tool == .number {
           m.text = String(
             (marks.compactMap { $0.tool == .number ? Int($0.text) : nil }.max() ?? 0) + 1)
         }
+        edits.begin(snapshot)
+        drag = .draw(marks.count)
         marks.append(m)
-        drag = .draw
       }
     } else {
       return
     }
-    if case .draw = drag, tool == .number {
-      needsDisplay = true
-      return
+    switch drag {
+    case .move, .resize, .mark: edits.begin(snapshot)
+    default: break
     }
-    bar.isHidden = true
     needsDisplay = true
   }
-  @objc func finishText() {
-    guard let f = field else { return }
+  func cancelText() {
+    field?.removeFromSuperview()
     field = nil
-    if !f.string.isEmpty {
-      checkpoint()
-      var m = f.style
-      m.points = [f.frame.origin]
-      m.text = f.string
-      marks.append(m)
-    }
-    f.removeFromSuperview()
+    notice = nil
     window?.makeFirstResponder(self)
-    needsDisplay = true
+  }
+  @discardableResult func finishText() -> Bool {
+    guard let editor = field else { return true }
+    if !editor.string.isEmpty {
+      let layout = editor.fit()
+      guard layout.fits else {
+        window?.makeFirstResponder(editor)
+        return false
+      }
+      var mark = editor.style
+      mark.points = [editor.frame.origin]
+      mark.text = editor.string
+      mark.textLayout = layout
+      edit { marks.append(mark) }
+    }
+    cancelText()
+    return true
   }
   override func mouseDragged(with e: NSEvent) {
     let p = aligned(e.locationInWindow)
     point = p
+    guard drag != .none else { return }
+    if tool != .number || drag == .resize { bar.isHidden = true }
     switch drag {
     case .select:
       selection = region(start, p)
@@ -365,44 +218,51 @@ final class Canvas: NSView {
         x: start.x == r.maxX ? max(p.x, r.minX + 1 / scale) : r.maxX,
         y: start.y == r.maxY ? max(p.y, r.minY + 1 / scale) : r.maxY)
       selection = region(a, b)
-    case .draw:
+    case .draw(let index):
+      guard marks.indices.contains(index) else {
+        cancelGesture()
+        return
+      }
       let q = CGPoint(
         x: min(selection.maxX, max(p.x, selection.minX)),
         y: min(selection.maxY, max(p.y, selection.minY)))
       if tool == .pen {
-        marks[marks.count - 1].points.append(q)
+        marks[index].points.append(q)
       } else if tool != .number {
-        marks[marks.count - 1].points[1] = q
+        marks[index].points[1] = q
       }
     case .none: return
     }
     needsDisplay = true
   }
   override func mouseUp(with e: NSEvent) {
-    guard active else { return }
-    if case .draw = drag, tool == .number {
-      drag = .none
-      updatePointer(e.locationInWindow)
-      return
+    guard active, drag != .none else { return }
+    if case .draw(let index) = drag, marks.indices.contains(index), tool != .number {
+      let mark = marks[index]
+      if mark.points.allSatisfy({ $0 == mark.points.first })
+        || ([Tool.box, .mosaic, .oval].contains(tool) && mark.rect.isEmpty)
+      {
+        cancelGesture()
+        return
+      }
     }
+    edits.commit(snapshot)
     if case .select = drag, selection.isEmpty { selection = highlight }
     drag = .none
     toolbar()
     updatePointer(e.locationInWindow)
   }
   override func rightMouseDown(with e: NSEvent) {
-    if let f = field {
-      field = nil
-      f.removeFromSuperview()
-      needsDisplay = true
-      window?.makeFirstResponder(self)
-    } else if !past.isEmpty {
+    guard !cancelGesture() else { return }
+    if field != nil {
+      cancelText()
+    } else if edits.canUndo {
       history(false)
     } else if !selection.isEmpty {
       selection = .zero
       chosen = nil
       marks = []
-      future = []
+      edits = EditHistory()
       tool = .move
       hover(e.locationInWindow)
     } else {
@@ -430,13 +290,21 @@ final class Canvas: NSView {
       return
     }
     let key = e.charactersIgnoringModifiers?.lowercased()
+    if drag != .none {
+      if e.modifierFlags.contains(.command) && key == "z" { cancelGesture() }
+      return
+    }
     if e.modifierFlags.contains(.command) {
       switch key {
       case "a":
-        selection = bounds
-        toolbar()
-      case "s": output(12)
-      case "c": output(14)
+        if selection.isEmpty {
+          selection = bounds
+          toolbar()
+        } else {
+          edit { selection = bounds }
+        }
+      case "s": output(.save)
+      case "c": output(.copy)
       case "z": history(e.modifierFlags.contains(.shift))
       default: super.keyDown(with: e)
       }
@@ -444,117 +312,76 @@ final class Canvas: NSView {
     }
     guard !selection.isEmpty else { return }
     switch e.keyCode {
-    case 36, 76: output(14)
+    case 36, 76: output(.copy)
     case 51, 117:
-      if let i = chosen {
-        checkpoint()
-        marks.remove(at: i)
-        chosen = nil
-        needsDisplay = true
+      if let i = chosen, marks.indices.contains(i) {
+        edit {
+          marks.remove(at: i)
+          chosen = nil
+        }
       }
     case 123...126:
-      if chosen != nil { checkpoint() }
       let step = 1 / scale
-      shift(
-        e.keyCode == 123 ? -step : e.keyCode == 124 ? step : 0,
-        e.keyCode == 125 ? -step : e.keyCode == 126 ? step : 0)
-      toolbar()
-    default: if key == "p" { output(9) } else if key == "o" { output(8) }
+      edit {
+        shift(
+          e.keyCode == 123 ? -step : e.keyCode == 124 ? step : 0,
+          e.keyCode == 125 ? -step : e.keyCode == 126 ? step : 0)
+      }
+    default: if key == "p" { output(.pin) } else if key == "o" { output(.recognize) }
     }
   }
-  func output(_ tag: Int) {
-    guard !selection.isEmpty else { return }
-    finishText()
+  func output(_ destination: CaptureOutput) {
+    guard !selection.isEmpty, finishText() else { return }
     let image = render()
     let r = selection.offsetBy(dx: window?.frame.minX ?? 0, dy: window?.frame.minY ?? 0)
-    app.dismiss()
-    switch tag {
-    case 8: recognize(image)
-    case 9:
+    notice = nil
+    switch destination {
+    case .recognize:
+      app.dismiss()
+      recognize(image)
+    case .pin:
+      app.dismiss()
       let p = Pin(image, r)
       app.pins.append(p)
       p.orderFrontRegardless()
-    case 12: save(image)
-    default: copyImage(image)
+    case .save:
+      app.dismiss()
+      save(image)
+    case .copy:
+      do {
+        try copyToClipboard(image)
+        app.dismiss()
+      } catch { notice = "复制失败，选区已保留。请重试或按 ⌘S 保存。" }
+
     }
   }
   func toolbar() {
     needsDisplay = true
-    bar.isHidden = selection.isEmpty
-    guard !selection.isEmpty else { return }
-    bar.subviews = []
-    let extra = tool != .move
-    let w: CGFloat = 518
-    let h: CGFloat = extra ? 82 : 42
-    let r = selection
-    let y =
-      r.minY >= h + 8 ? r.minY - h - 8 : r.maxY + h + 8 <= bounds.height ? r.maxY + 8 : r.minY + 8
-    bar.frame = CGRect(
-      x: max(0, min(bounds.width - w, r.maxX - w)), y: min(bounds.height - h, y), width: w,
-      height: h)
-    let icons = [
-      "cursorarrow", "rectangle", "circle", "arrow.up.right", "pencil", "textformat",
-      "squareshape.split.3x3", "1.circle", "text.viewfinder", "pin", "arrow.uturn.backward",
-      "arrow.uturn.forward", "square.and.arrow.down", "xmark", "checkmark",
-    ]
-    let names = [
-      "移动或选择标注", "矩形", "椭圆", "箭头", "画笔", "文字", "马赛克", "编号", "识别文字 O", "贴图 P", "撤销", "重做", "保存",
-      "取消", "复制",
-    ]
-    for (i, s) in icons.enumerated() {
-      let b = NSButton(
-        image: NSImage(systemSymbolName: s, accessibilityDescription: names[i]) ?? NSImage(),
-        target: self, action: #selector(action(_:)))
-      b.frame = CGRect(x: 5 + i * 34, y: Int(h) - 38, width: 32, height: 32)
-      b.tag = i
-      b.toolTip = names[i]
-      b.isBordered = false
-      b.contentTintColor =
-        i == tool.rawValue ? .systemCyan : i == 14 ? .systemGreen : i == 13 ? .systemRed : .white
-      bar.addSubview(b)
-    }
-    if extra {
-      for (i, c) in palette.enumerated() {
-        let b = NSButton(title: "", target: self, action: #selector(action(_:)))
-        b.tag = 20 + i
-        b.isBordered = false
-        b.frame = CGRect(x: 12 + i * 31, y: 10, width: 20, height: 20)
-        b.wantsLayer = true
-        b.layer?.cornerRadius = 10
-        b.layer?.backgroundColor = c.cgColor
-        b.layer?.borderColor = NSColor.systemCyan.cgColor
-        b.layer?.borderWidth = i == prefs.integer(forKey: "color") ? 3 : 0
-        bar.addSubview(b)
-      }
-      let font = tool == .text || tool == .number
-      let values = font ? [14, 20, 28, 40] : [1, 3, 6]
-      for (i, v) in values.enumerated() {
-        let b = NSButton(
-          title: font ? "\(v) pt" : ["细", "中", "粗"][i], target: self, action: #selector(action(_:)))
-        b.tag = 100 + v
-        b.frame = CGRect(x: 262 + i * 62, y: 5, width: 61, height: 30)
-        b.isBordered = false
-        b.contentTintColor =
-          v == prefs.integer(forKey: font ? "font" : "width") ? .systemCyan : .white
-        bar.addSubview(b)
-      }
-    }
+    bar.update(
+      selection: selection, in: bounds, tool: tool, undo: edits.canUndo, redo: edits.canRedo)
   }
-  @objc func action(_ b: NSButton) {
-    let t = b.tag
-    finishText()
-    switch t {
-    case 0...7:
-      tool = Tool(rawValue: t)!
+  func performAction(_ action: ToolbarAction) {
+    guard drag == .none else { return }
+    notice = nil
+    guard action == .cancel || finishText() else { return }
+    switch action {
+    case .tool(let selected):
+      tool = selected
       chosen = nil
-    case 10, 11: history(t == 11)
-    case 13:
+    case .undo:
+      history(false)
+      return
+    case .redo:
+      history(true)
+      return
+    case .cancel:
       app.dismiss()
       return
-    case 20...27: prefs.set(t - 20, forKey: "color")
-    case 100...: prefs.set(t - 100, forKey: tool == .text || tool == .number ? "font" : "width")
-    default:
-      output(t)
+    case .color(let index): prefs.set(index, forKey: "color")
+    case .fontSize(let size): prefs.set(size, forKey: "font")
+    case .lineWidth(let width): prefs.set(width, forKey: "width")
+    case .output(let destination):
+      output(destination)
       return
     }
     toolbar()

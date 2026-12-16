@@ -1,61 +1,90 @@
-# Kacha · 咔嚓
+<p align="center"><img src="docs/Icon.png" width="88" alt="咔嚓应用图标"></p>
+<h1 align="center">咔嚓 · Kacha</h1>
+<p align="center">常驻 Mac 菜单栏的截图工具。框选、标注、贴图和中英文识别，全程在本机处理。</p>
+<p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
+<p align="center"><a href="README.en.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="#安装与升级">安装</a> · <a href="#常见问题">常见问题</a></p>
 
-一款常驻 macOS 菜单栏的轻量截图工具。按 **⌥A** 框选，双击复制，按 **P** 把截图贴在桌面上，按 **O** 离线识别中英文。
+按 **⌥A** 框选或单击窗口，双击选区复制。要对照原文时按 **P** 把截图贴到桌面上，要提取文字时按 **O**。
 
-A native macOS screenshot utility built with Swift and AppKit. Capture a region or window, annotate it, pin it above other windows, or extract text locally with Apple Vision.
+![在合成日历上使用矩形、箭头、文字、编号，再撤销和重做](docs/Demo.gif)
 
-![咔嚓的选区、标注和悬浮工具栏，使用合成测试图](docs/Preview.png)
+[查看静态大图](docs/Preview.png) · 演示使用合成日历和应用实际绘制的工具栏。
 
-## 1.0.2
+## 安装与升级
 
-- 添加编号时，标注工具栏保持可见，像素放大镜不再闪现。
-- 文字标注采用透明输入框，编辑和确认时使用相同的字体和定位。按回车确认，按 Esc 取消当前文字。
-
-## 从源码构建 · Build from source
-
-当前构建脚本面向 Apple Silicon 和 macOS 14 及以上版本。需要 Apple Command Line Tools 或 Xcode，建议使用 macOS 15 或更高版本的 SDK。无第三方依赖。
+当前提供源码。构建目标是 Apple Silicon 和 macOS 14 及以上，编译需要带 macOS 15 或更高版本 SDK 的 Xcode 或 Apple Command Line Tools。没有第三方运行时依赖。
 
 ```sh
 git clone https://github.com/SbDonger/Kacha.git
 cd Kacha
 bash build.sh
-open build/咔嚓.app
+open -R build/咔嚓.app
 ```
 
-For Apple Silicon Macs running macOS 14 or later. Use a recent Xcode or Command Line Tools with the macOS 15+ SDK. The build signs the app locally. Move it to Applications before granting Screen Recording access if you plan to keep it there.
+1. 访达会选中生成的应用。将它拖进「应用程序」，从那里打开。菜单栏会出现取景框图标。
+2. 首次按 **⌥A** 时，在「系统设置 → 隐私与安全性」允许咔嚓录制屏幕。设置项名称因系统版本而异。按照系统提示退出并重新打开。
+3. 选一小块区域，按回车，再到支持图片的应用按 **⌘V** 验证。
 
-建议把生成的 `build/咔嚓.app` 拖到「应用程序」后再授权。应用使用本机临时签名，重新构建后可能需要重新授权。
+**升级已有安装**时，先保存需要的贴图和识别结果，退出旧版并保留备份。在干净的源码目录执行 `git pull --ff-only`，重新构建，再替换「应用程序」中的旧版。默认使用临时签名，升级后可能要重新授权。
 
-## 使用方法
+## 常用操作
 
-按 **⌥A** 开始，或点击菜单栏取景框图标。首次使用，在「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」允许咔嚓，按系统提示重新打开。无需开启麦克风。若快捷键冲突，退出占用该组合的应用，点击偏好设置中的「重新注册」，或点快捷键按钮，按新的修饰键与字母或数字组合。
-
-## 截图
-
-移动鼠标预览窗口，单击选中窗口，拖动框选。每次在一块显示器内选择，⌘A 选满当前屏幕。悬停在四边或四角时会显示方向箭头，拖动可调整大小。放大镜显示屏幕内像素坐标和颜色。
-
-从左到右依次为选择、矩形、椭圆、箭头、画笔、文字、马赛克、编号、识别、贴图、撤销、重做、保存、取消和复制。画完后切回左侧指针，可移动或删除标注。方向键逐像素移动当前标注或选区。
-
-|操作|效果|
+| 操作 | 效果 |
 |---|---|
-|双击选区、回车、⌘C|复制截图，随后在目标应用按 ⌘V|
-|⌘S|直接保存到设定目录，默认桌面 PNG|
-|⌘Z、⇧⌘Z|撤销、重做标注|
-|右键、Esc|逐步返回、退出截图|
-|P|悬浮贴图，拖动移动，滚轮缩放，右键调透明度、保存或复制，双击关闭|
-|O|本机识别中文和英文，校对后点「复制全部」|
+| ⌥A | 开始截图，支持在偏好设置中修改 |
+| 单击窗口或拖动 | 对齐窗口或自由框选，每次在一块屏幕内选择 |
+| 拖动四边或四角 | 按光标方向缩放选区 |
+| ⌘A / 方向键 | 选满当前屏幕 / 逐像素移动选区或所选标注 |
+| 双击选区、回车、⌘C | 复制截图。写入失败时保留选区，可重试或保存 |
+| ⌘S | 保存到指定目录，默认桌面 PNG，也可选 JPG |
+| ⌘Z / ⇧⌘Z | 撤销 / 重做。拖动中撤销会取消当前动作 |
+| 右键 / Esc | 逐步返回 / 退出截图。文字编辑时 Esc 取消当前输入 |
+| P | 置顶贴图。拖动移动，滚轮缩放，右键调透明度、复制或保存，双击关闭 |
+| O | 用 Apple Vision 离线识别中英文，可校对后复制 |
 
-隐藏菜单栏图标后，重新双击「应用程序」中的咔嚓可打开偏好设置。可在设置中选择登录时启动。默认没有登录项。退出后贴图不保留。无截图历史和联网服务。复制内容交给系统剪贴板管理。马赛克是视觉模糊效果，敏感材料建议直接裁掉隐私区域并核对导出结果。
+**标注**支持矩形、椭圆、箭头、画笔、文字、马赛克和连续编号。切回指针工具后可选中、移动或按 Delete 删除。移动选区和其中的标注可以一起撤销。最多保留当前截图的 100 步编辑记录。
 
-## 测试与打包
+**文字**会在选区内自动换行，回车确认。若剩余空间不够，咔嚓会提示，过长的粘贴不会部分写入。可取消当前输入、扩大选区或选择较小字号后重试。
 
-| 命令 | 用途 |
+## 常见问题
+
+### 升级后开关已打开，为什么仍提示需要授权？
+
+[临时签名与具体构建绑定](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)。先确认运行的是「应用程序」中的新版，退出再打开。如果仍不能截图，请按以下步骤检查。
+
+1. 菜单栏选择「屏幕录制权限」，也可以从偏好设置进入。
+2. 先使用「打开系统设置」核对开关。确认旧授权失效后，保存并关闭贴图和识别窗口，选择「修复旧授权…」。
+3. 阅读提示后选择「重置并退出」。这只[重置当前用户对咔嚓的屏幕录制选择](https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos)，需要本人再次允许。
+4. 双击访达选中的应用，按截图快捷键并按系统提示授权。
+
+### 快捷键冲突或找不到菜单栏图标怎么办？
+
+退出占用该组合键的应用，点偏好设置中的「重新注册」，或录制新组合键。隐藏菜单栏图标后，双击正在运行的咔嚓可重新打开偏好设置。
+
+### 如何退出或取消开机启动？
+
+在偏好设置取消「登录时启动咔嚓」。选择「退出咔嚓」即可结束进程。退出后不会恢复贴图。
+
+## 隐私与资源
+
+- 不上传截图、不自动保存截图历史。复制内容交给系统剪贴板管理。贴图和识别结果会留在对应窗口中，直到关闭。
+- 马赛克是视觉模糊。敏感材料建议直接裁掉隐私区域，发送前检查导出图。
+- 在一台 Apple Silicon Mac（macOS 26.5.2）上，1.0.3 启动后约 1 分钟、尚未截图时，两次采样的物理内存占用为 11.3 MiB（`vmmap` 的 Physical footprint），CPU 均为 0.0%（`ps`）。贴图、识别和多屏截图会增加占用，其他设备表现可能不同。
+
+## 开发、签名与测试
+
+版本号取自 `Info.plist`。如果钥匙串已有有效的代码签名身份，可将其名称或指纹设为环境变量 `KACHA_SIGN_IDENTITY`，之后持续使用同一身份构建。设置 `KACHA_REQUIRE_IDENTITY=1` 可禁止临时签名。指定身份失败时构建会停止。默认与 `/Applications/咔嚓.app` 比较签名要求，可用 `KACHA_PREVIOUS_APP` 指向实际旧版。匹配结果只用于诊断，系统决定是否授权。
+
+| 命令 | 检查内容 |
 |---|---|
-| `bash test.sh` | 用合成图检查裁剪、标注、图像导出与本机 OCR。测试会短暂显示偏好设置。 |
-| `bash annotation-test.sh` | 用合成图检查编号时的放大镜、工具栏和四档字号下的文字定位。 |
-| `bash overlay-test.sh` | 在图形桌面测试选区缩放和覆盖窗口的位置。需要终端的屏幕录制权限，会短暂显示测试色块并读取屏幕帧，不保存桌面截图。 |
-| `bash package.sh` | 构建应用后生成本机使用的 DMG，未经 Developer ID 签名和公证。 |
+| `bash test.sh` | 合成图裁剪、OCR、导出、手势中断、撤销重做、工具栏复用、独立剪贴板和权限重置参数 |
+| `bash annotation-test.sh` | 四档字号的编辑、换行、提交、导出和超长输入 |
+| `bash overlay-test.sh` | 真实显示器上的切换位移和缩放光标，需要终端屏幕录制权限，只记录位置，不保存屏幕帧 |
+| `bash run-tests.sh basic interactions annotations overlay` | 编译一次后连续运行上述测试，需要图形桌面 |
+| `bash Tests/signing-test.sh` | 先构建再测试。验证缺失签名身份时旧构建不被替换 |
+| `bash Tests/package-test.sh` | 先构建再测试。在临时目录模拟创建和校验失败、签名损坏 |
+| `bash package.sh` | 构建后生成并校验 DMG，成功后才替换同名安装包并打印 SHA-256。脚本不执行公证 |
 
-## License
+[提交 Bug](https://github.com/SbDonger/Kacha/issues/new?template=bug_report.md) 时请写明版本、步骤、预期和实际结果。请勿附带未脱敏的截图、日志或识别文本。
 
-[MIT](LICENSE) © 2026 SbDonger
+[MIT License](LICENSE) © 2026 SbDonger
