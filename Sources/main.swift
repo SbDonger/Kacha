@@ -33,6 +33,21 @@ func shortcut() -> String {
     m & Int($0.0) == 0 ? "" : $0.1
   }.joined() + (prefs.string(forKey: "key") ?? "A")
 }
+func statusIcon() -> NSImage? {
+  let icon = NSImage(size: NSSize(width: 18, height: 18))
+  var loaded = false
+  for name in ["StatusIcon", "StatusIcon@2x"] {
+    guard let url = Bundle.main.url(forResource: name, withExtension: "png"),
+      let data = try? Data(contentsOf: url), let rep = NSBitmapImageRep(data: data)
+    else { continue }
+    rep.size = NSSize(width: 18, height: 18)
+    icon.addRepresentation(rep)
+    loaded = true
+  }
+  guard loaded else { return nil }
+  icon.isTemplate = true
+  return icon
+}
 class App: NSObject, NSApplicationDelegate {
   var item: NSStatusItem?
   var hot: EventHotKeyRef?
@@ -129,7 +144,11 @@ class App: NSObject, NSApplicationDelegate {
     guard prefs.bool(forKey: "menu") || hot == nil else { return }
     let i = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     item = i
-    i.button?.image = NSImage(systemSymbolName: "viewfinder.circle", accessibilityDescription: "咔嚓")
+    i.button?.image =
+      statusIcon()
+      ?? NSImage(systemSymbolName: "viewfinder.circle", accessibilityDescription: "咔嚓")
+    i.button?.image?.isTemplate = true
+    i.button?.imageScaling = .scaleProportionallyDown
     i.button?.toolTip = "咔嚓  " + shortcut()
     let menu = NSMenu()
     func add(_ name: String, _ a: Selector, _ key: String = "") {

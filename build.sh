@@ -29,6 +29,7 @@ if [[ ! -e build/Kacha.icns || Icon.swift -nt build/Kacha.icns || docs/IconSourc
   iconutil -c icns build/Kacha.iconset
 fi
 cp build/Kacha.icns "$app/Contents/Resources/"
+cp docs/StatusIcon.png docs/StatusIcon@2x.png "$app/Contents/Resources/"
 swiftc -swift-version 5 -target arm64-apple-macos14 -O -whole-module-optimization Sources/*.swift -o "$app/Contents/MacOS/Kacha"
 # Never retry a failed certificate signature with an ad hoc signature.
 codesign --force --sign "$identity" "$app"
