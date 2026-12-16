@@ -34,17 +34,18 @@ func shortcut() -> String {
   }.joined() + (prefs.string(forKey: "key") ?? "A")
 }
 func statusIcon() -> NSImage? {
-  let icon = NSImage(size: NSSize(width: 18, height: 18))
-  var loaded = false
-  for name in ["StatusIcon", "StatusIcon@2x"] {
+  var reps = [NSBitmapImageRep]()
+  for (name, scale) in [("StatusIcon", CGFloat(1)), ("StatusIcon@2x", CGFloat(2))] {
     guard let url = Bundle.main.url(forResource: name, withExtension: "png"),
       let data = try? Data(contentsOf: url), let rep = NSBitmapImageRep(data: data)
     else { continue }
-    rep.size = NSSize(width: 18, height: 18)
-    icon.addRepresentation(rep)
-    loaded = true
+    rep.size = NSSize(
+      width: CGFloat(rep.pixelsWide) / scale, height: CGFloat(rep.pixelsHigh) / scale)
+    reps.append(rep)
   }
-  guard loaded else { return nil }
+  guard let first = reps.first else { return nil }
+  let icon = NSImage(size: first.size)
+  for rep in reps { icon.addRepresentation(rep) }
   icon.isTemplate = true
   return icon
 }
