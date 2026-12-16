@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d "$PWD/build/signing-test.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 cp build.sh Icon.swift Info.plist "$work"
+mkdir "$work/docs"
+cp docs/IconSource.png "$work/docs/"
 ditto Sources "$work/Sources"
 mkdir "$work/build"
 ditto build/咔嚓.app "$work/build/咔嚓.app"
