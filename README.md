@@ -4,6 +4,13 @@
 <p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
 <p align="center"><a href="README.en.md">English</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="#安装与升级">安装</a> · <a href="#常见问题">常见问题</a></p>
 
+**[直接下载咔嚓 v1.0.3 体验版（DMG，1.6 MB）](https://github.com/SbDonger/Kacha/releases/download/v1.0.3/Kacha-1.0.3-arm64.dmg)** · [发布说明](https://github.com/SbDonger/Kacha/releases/tag/v1.0.3)
+
+适用于运行 macOS 14 或更高版本的 Apple Silicon（M 系列）Mac，不支持 Intel Mac。
+
+> [!WARNING]
+> **体验版尚未通过 Apple 公证。** 应用使用本机临时签名（Ad Hoc），没有 Developer ID 签名。macOS 可能阻止打开。若遇到拦截，请查看 [Apple 的安全说明](https://support.apple.com/zh-cn/102445) 或 [从源码构建](#从源码构建)。
+
 按 **⌥A** 框选或单击窗口，双击选区复制。要对照原文时按 **P** 把截图贴到桌面上，要提取文字时按 **O**。
 
 ![在合成日历上使用矩形、箭头、文字、编号，再撤销和重做](docs/Demo.gif)
@@ -12,7 +19,25 @@
 
 ## 安装与升级
 
-当前提供源码。构建目标是 Apple Silicon 和 macOS 14 及以上，编译需要带 macOS 15 或更高版本 SDK 的 Xcode 或 Apple Command Line Tools。没有第三方运行时依赖。
+1. **已有旧版时**，请先保存需要的贴图和识别结果，退出咔嚓并备份旧版。首次安装可直接从第 2 步开始。
+2. 双击 `Kacha-1.0.3-arm64.dmg`，把「咔嚓」拖到「应用程序」。升级时选择替换。推出磁盘镜像后，从「应用程序」打开咔嚓，菜单栏会出现取景框图标。
+3. 按 **⌥A**，根据提示在「系统设置 → 隐私与安全性」中允许咔嚓录制屏幕。系统提示时退出并重新打开。如果开关已开却仍提示授权，请看[常见问题](#常见问题)。
+4. 按 **⌥A** 框选一小块区域，按回车，再到支持图片的应用按 **⌘V** 粘贴。
+
+<details>
+<summary>校验下载文件的 SHA-256（可选）</summary>
+
+在下载目录运行 `shasum -a 256 Kacha-1.0.3-arm64.dmg`，结果应与下方一致。如果不同，请勿安装。校验值用于比对文件内容，无法替代 Apple 公证。
+
+```text
+9c562e503eed72786c7fd6273c50722c4c82575085f4f7d2b107cca5c5acf73e
+```
+
+</details>
+
+### 从源码构建
+
+需要带 macOS 15 或更高版本 SDK 的 Xcode 或 Apple Command Line Tools。没有第三方运行时依赖。以下命令构建主分支。要复现体验版，请在构建前执行 `git switch --detach v1.0.3`。
 
 ```sh
 git clone https://github.com/SbDonger/Kacha.git
@@ -21,11 +46,7 @@ bash build.sh
 open -R build/咔嚓.app
 ```
 
-1. 访达会选中生成的应用。将它拖进「应用程序」，从那里打开。菜单栏会出现取景框图标。
-2. 首次按 **⌥A** 时，在「系统设置 → 隐私与安全性」允许咔嚓录制屏幕。设置项名称因系统版本而异。按照系统提示退出并重新打开。
-3. 选一小块区域，按回车，再到支持图片的应用按 **⌘V** 验证。
-
-**升级已有安装**时，先保存需要的贴图和识别结果，退出旧版并保留备份。在干净的源码目录执行 `git pull --ff-only`，重新构建，再替换「应用程序」中的旧版。默认使用临时签名，升级后可能要重新授权。
+访达会选中生成的应用。将它拖入「应用程序」，再按上面的步骤打开、授权并试截。后续更新源码时，可在干净的主分支执行 `git pull --ff-only` 后重新构建。
 
 ## 常用操作
 

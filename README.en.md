@@ -4,6 +4,13 @@
 <p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
 <p align="center"><a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#installation">Installation</a> · <a href="#troubleshooting">Troubleshooting</a></p>
 
+**[Download Kacha v1.0.3 Preview (DMG, 1.6 MB)](https://github.com/SbDonger/Kacha/releases/download/v1.0.3/Kacha-1.0.3-arm64.dmg)** · [Release notes](https://github.com/SbDonger/Kacha/releases/tag/v1.0.3)
+
+Requires an Apple Silicon Mac (M series) running macOS 14 or later. Intel Macs are not supported.
+
+> [!WARNING]
+> **This preview has not been notarized by Apple.** It uses an ad hoc signature and has no Developer ID signature. macOS may block it. See [Apple’s safety guidance](https://support.apple.com/en-us/102445) or [build from source](#build-from-source).
+
 Press **⌥A** to start. Select a window or drag a rectangle, then double-click to copy. Press **P** to keep an image above other windows or **O** to extract Chinese and English text locally.
 
 ![Annotating a sample calendar with a rectangle, an arrow, text and a numbered marker](docs/Demo.gif)
@@ -12,7 +19,25 @@ Press **⌥A** to start. Select a window or drag a rectangle, then double-click 
 
 ## Installation
 
-Build from source on an Apple Silicon Mac with Xcode or Apple Command Line Tools and the macOS 15 SDK or later. The deployment target is macOS 14. There are no third-party runtime dependencies.
+1. **Before upgrading**, save any pins and OCR results you need, quit Kacha and back up the old app.
+2. **Install.** Open `Kacha-1.0.3-arm64.dmg`, drag 咔嚓 to Applications and replace the old version if prompted. Eject the disk image and launch 咔嚓 from Applications. Look for the viewfinder icon in the menu bar.
+3. **Grant access.** Press **⌥A** and allow screen recording in System Settings → Privacy & Security. Quit and reopen the app if prompted. If access is already enabled but the prompt keeps appearing, see [Troubleshooting](#troubleshooting).
+4. **Try it.** Press **⌥A**, select a small region and press Return. Paste with **⌘V** in an app that accepts images.
+
+<details>
+<summary>Optional SHA-256 check</summary>
+
+Run `shasum -a 256 Kacha-1.0.3-arm64.dmg` in the download folder. If the digest differs from the value below, do not install the file. A matching digest verifies file contents only and does not establish Apple notarization.
+
+```text
+9c562e503eed72786c7fd6273c50722c4c82575085f4f7d2b107cca5c5acf73e
+```
+
+</details>
+
+### Build from source
+
+Use Xcode or Apple Command Line Tools with the macOS 15 SDK or later. There are no third-party runtime dependencies. The commands below build the default branch. To build the preview specifically, run `git switch --detach v1.0.3` before `bash build.sh`.
 
 ```sh
 git clone https://github.com/SbDonger/Kacha.git
@@ -21,9 +46,7 @@ bash build.sh
 open -R build/咔嚓.app
 ```
 
-Move the selected app to Applications in Finder and open it from there. A viewfinder icon appears in the menu bar. Press **⌥A** and grant screen recording access in System Settings → Privacy & Security. Quit and reopen the app when prompted. Capture a small region and paste it into an app that accepts images to check the result.
-
-Before upgrading, save any pins and OCR results you need. Quit the app and keep a backup. Run `git pull --ff-only` in a clean checkout, rebuild, and replace the old app. A locally signed build may require fresh permission.
+Move the selected app to Applications, then follow the launch and permission steps above. For later updates, run `git pull --ff-only` from a clean checkout of the default branch and rebuild.
 
 ## Controls
 
