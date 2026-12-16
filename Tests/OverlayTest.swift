@@ -47,6 +47,7 @@
     print(
       "edge crosshair=\(cross) left=\(mock.selection.minX) width=\(mock.selection.width) expected=420"
     )
+    mock.mouseUp(with: event(.leftMouseUp, 80, 210))
     var failures = mock.selection.width == 420 ? 0 : 1
     if #available(macOS 15.0, *) {
       let cases: [(Int, Int, NSCursor.FrameResizePosition, Int, Int)] = [

@@ -14,20 +14,23 @@ func bitmap(_ w: Int, _ h: Int, _ draw: () -> Void) -> CGImage {
   return rep.cgImage!
 }
 enum Tool: Int, CaseIterable { case move, box, oval, arrow, pen, text, mosaic, number }
-struct Mark {
+struct Mark: Equatable {
   var tool: Tool
   var points: [CGPoint]
   var color = palette[prefs.integer(forKey: "color")]
   var width = CGFloat(prefs.integer(forKey: "width"))
   var size = CGFloat(prefs.integer(forKey: "font"))
   var text = ""
+  var textLayout: AnnotationLayout?
   var attributes: [NSAttributedString.Key: Any] {
     [.font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: color]
   }
   var rect: CGRect {
     let a = points[0]
     switch tool {
-    case .text: return CGRect(origin: a, size: (text as NSString).size(withAttributes: attributes))
+    case .text:
+      return CGRect(
+        origin: a, size: textLayout?.size ?? (text as NSString).size(withAttributes: attributes))
     case .number:
       return CGRect(
         x: a.x - size * 0.72, y: a.y - size * 0.72, width: size * 1.44, height: size * 1.44)
@@ -78,7 +81,11 @@ struct Mark {
       path.move(to: a)
       for p in points.dropFirst() { path.line(to: p) }
     case .text:
-      (text as NSString).draw(at: a, withAttributes: attributes)
+      if let textLayout {
+        textLayout.draw(at: a)
+      } else {
+        (text as NSString).draw(at: a, withAttributes: attributes)
+      }
       return
     case .number:
       NSBezierPath(ovalIn: r).fill()

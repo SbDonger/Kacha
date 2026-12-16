@@ -4,7 +4,7 @@ import ServiceManagement
 
 class Settings: NSObject {
   let w = NSWindow(
-    contentRect: .init(x: 0, y: 0, width: 460, height: 510), styleMask: [.titled, .closable],
+    contentRect: .init(x: 0, y: 0, width: 460, height: 536), styleMask: [.titled, .closable],
     backing: .buffered, defer: false)
   var monitor: Any?
   override init() {
@@ -68,9 +68,10 @@ class Settings: NSObject {
     row(button("保存位置…", #selector(folder)), path)
     row(label("图片格式"), pop("jpg", ["PNG 无损", "JPG"], [0, 1]))
     row(
-      label("标注颜色"), pop("color", ["红色", "橙色", "黄色", "绿色", "蓝色", "紫色", "白色", "黑色"], Array(0...7)),
-      label("粗细"), pop("width", ["细", "中", "粗"], [1, 3, 6]))
-    row(label("文字大小"), pop("font", ["14", "20", "28", "40"], [14, 20, 28, 40]))
+      label("标注颜色"), pop("color", colorNames, Array(palette.indices)),
+      label("粗细"), pop("width", widthNames, lineWidths))
+    row(label("文字大小"), pop("font", fontSizes.map(String.init), fontSizes))
+    row(button("屏幕录制权限…", #selector(permission)))
     row(button("恢复默认设置", #selector(reset)), button("退出咔嚓", #selector(terminate)))
     let note = label("选区内双击复制   ·   P 贴图   ·   O 识别文字   ·   Esc 退出")
     note.textColor = .secondaryLabelColor
@@ -78,6 +79,7 @@ class Settings: NSObject {
     NSApp.activate(ignoringOtherApps: true)
     w.makeKeyAndOrderFront(nil)
   }
+  @objc func permission() { app.checkPermission() }
   @objc func terminate() { NSApp.terminate(nil) }
   @objc func record(_ b: NSButton) {
     stop()

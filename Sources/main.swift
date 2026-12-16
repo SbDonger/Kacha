@@ -8,6 +8,10 @@ let palette: [NSColor] = [
   .systemRed, .systemOrange, .systemYellow, .systemGreen, .systemBlue, .systemPurple, .white,
   .black,
 ]
+let colorNames = ["红色", "橙色", "黄色", "绿色", "蓝色", "紫色", "白色", "黑色"]
+let fontSizes = [14, 20, 28, 40]
+let lineWidths = [1, 3, 6]
+let widthNames = ["细", "中", "粗"]
 let defaults: [String: Any] = [
   "code": 0, "mods": Int(optionKey), "key": "A", "glass": true, "snap": true, "menu": true,
   "width": 3, "font": 20, "color": 0, "folder": NSHomeDirectory() + "/Desktop",
@@ -39,6 +43,10 @@ class App: NSObject, NSApplicationDelegate {
   var settings: Settings?
   func applicationDidFinishLaunching(_ notification: Notification) {
     #if TESTING
+      if CommandLine.arguments.contains("--interactions") {
+        interactionTests()
+        exit(0)
+      }
       if CommandLine.arguments.contains("--annotation-test") {
         annotationTest()
         exit(0)
@@ -131,10 +139,15 @@ class App: NSObject, NSApplicationDelegate {
     add("关闭所有贴图", #selector(clearPins))
     menu.addItem(.separator())
     add("偏好设置…", #selector(showSettings), ",")
+    add("屏幕录制权限…", #selector(checkPermission))
     add("关于咔嚓", #selector(about))
     menu.addItem(.separator())
     add("退出咔嚓", #selector(quit), "q")
     i.menu = menu
+  }
+  @objc func checkPermission() {
+    guard !busy, overlays.isEmpty, NSApp.modalWindow == nil else { return }
+    ScreenPermission.present()
   }
   @objc func about() {
     NSApp.activate(ignoringOtherApps: true)
@@ -150,22 +163,8 @@ class App: NSObject, NSApplicationDelegate {
     settings?.present()
   }
   @objc func capture() {
-    guard !busy, overlays.isEmpty else { return }
-    guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-      let a = NSAlert()
-      a.messageText = "请允许咔嚓录制屏幕"
-      a.informativeText = "在系统设置中打开「咔嚓」的屏幕录制权限，然后退出并重新打开咔嚓。仅按需截图。"
-      a.addButton(withTitle: "打开系统设置")
-      a.addButton(withTitle: "取消")
-      NSApp.activate(ignoringOtherApps: true)
-      if a.runModal() == .alertFirstButtonReturn {
-        NSWorkspace.shared.open(
-          URL(
-            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!
-        )
-      }
-      return
-    }
+    guard !busy, overlays.isEmpty, NSApp.modalWindow == nil, ScreenPermission.requestIfNeeded()
+    else { return }
     busy = true
     Task { @MainActor in
       defer { busy = false }
@@ -228,7 +227,13 @@ class App: NSObject, NSApplicationDelegate {
             v.hover(w.mouseLocationOutsideOfEventStream)
           }
         }
-      } catch { alert("截图失败", error.localizedDescription + " 请检查系统设置中的屏幕录制权限。") }
+      } catch {
+        if !CGPreflightScreenCaptureAccess() {
+          ScreenPermission.present()
+        } else {
+          alert("截图失败", error.localizedDescription)
+        }
+      }
     }
   }
   func applicationDidChangeScreenParameters(_ notification: Notification) { dismiss() }
