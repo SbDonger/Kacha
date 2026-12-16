@@ -39,6 +39,10 @@ class App: NSObject, NSApplicationDelegate {
   var settings: Settings?
   func applicationDidFinishLaunching(_ notification: Notification) {
     #if TESTING
+      if CommandLine.arguments.contains("--annotation-test") {
+        annotationTest()
+        exit(0)
+      }
       if CommandLine.arguments.contains("--overlay-test") {
         Task { @MainActor in
           do { try await overlayTest() } catch {

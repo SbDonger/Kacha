@@ -13,7 +13,7 @@ final class Canvas: NSView {
   var drag = Drag.none
   var resizeOffset = CGPoint.zero
   var marks = [Mark](), past = [[Mark]](), future = [[Mark]](), chosen: Int?
-  var field: NSTextField?
+  var field: AnnotationEditor?
   let bar = NSView()
   var tracking: NSTrackingArea?
   init(_ image: CGImage, _ size: CGSize, _ windows: [CGRect]) {
@@ -149,6 +149,16 @@ final class Canvas: NSView {
       NSGraphicsContext.saveGraphicsState()
       r.clip()
       for m in marks { m.draw(source) }
+      if let f = field {
+        let guide = NSBezierPath(
+          roundedRect: f.frame.insetBy(dx: -4, dy: -2), xRadius: 4, yRadius: 4)
+        NSColor.white.withAlphaComponent(0.75).setStroke()
+        guide.lineWidth = 2
+        guide.stroke()
+        NSColor.systemTeal.withAlphaComponent(0.8).setStroke()
+        guide.lineWidth = 1
+        guide.stroke()
+      }
       if let i = chosen, i < marks.count {
         NSColor.systemCyan.setStroke()
         NSBezierPath(rect: marks[i].rect.insetBy(dx: -4, dy: -4)).stroke()
@@ -166,7 +176,12 @@ final class Canvas: NSView {
         width: 122, height: 23)
       badge("\(Int((r.width*scale).rounded())) × \(Int((r.height*scale).rounded()))", tag)
     }
-    if (selection.isEmpty || bar.isHidden) && bounds.contains(point) && prefs.bool(forKey: "glass")
+    let showGlass: Bool
+    switch drag {
+    case .select, .resize: showGlass = true
+    default: showGlass = selection.isEmpty
+    }
+    if showGlass && bounds.contains(point) && prefs.bool(forKey: "glass")
       && active && field == nil
     {
       glass()
@@ -290,17 +305,10 @@ final class Canvas: NSView {
           drag = .move
         }
       } else if tool == .text {
-        let f = NSTextField(
-          frame: CGRect(
-            x: start.x, y: max(0, start.y - 8), width: max(80, min(bounds.maxX - start.x, 400)),
-            height: CGFloat(prefs.integer(forKey: "font")) + 14))
-        f.font = .systemFont(ofSize: CGFloat(prefs.integer(forKey: "font")))
-        f.textColor = palette[prefs.integer(forKey: "color")]
-        f.backgroundColor = NSColor(white: 0.16, alpha: 0.86)
-        f.target = self
-        f.action = #selector(finishText)
+        let f = AnnotationEditor(at: start, in: selection)
         field = f
         addSubview(f)
+        needsDisplay = true
         window?.makeFirstResponder(f)
         return
       } else {
@@ -316,16 +324,21 @@ final class Canvas: NSView {
     } else {
       return
     }
+    if case .draw = drag, tool == .number {
+      needsDisplay = true
+      return
+    }
     bar.isHidden = true
     needsDisplay = true
   }
   @objc func finishText() {
     guard let f = field else { return }
     field = nil
-    if !f.stringValue.isEmpty {
+    if !f.string.isEmpty {
       checkpoint()
-      var m = Mark(tool: .text, points: [f.frame.origin])
-      m.text = f.stringValue
+      var m = f.style
+      m.points = [f.frame.origin]
+      m.text = f.string
       marks.append(m)
     }
     f.removeFromSuperview()
@@ -367,6 +380,11 @@ final class Canvas: NSView {
   }
   override func mouseUp(with e: NSEvent) {
     guard active else { return }
+    if case .draw = drag, tool == .number {
+      drag = .none
+      updatePointer(e.locationInWindow)
+      return
+    }
     if case .select = drag, selection.isEmpty { selection = highlight }
     drag = .none
     toolbar()
@@ -376,6 +394,7 @@ final class Canvas: NSView {
     if let f = field {
       field = nil
       f.removeFromSuperview()
+      needsDisplay = true
       window?.makeFirstResponder(self)
     } else if !past.isEmpty {
       history(false)
