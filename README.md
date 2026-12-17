@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/Icon.png" width="88" alt="咔嚓应用图标"></p>
+<p align="center"><img src="docs/IconSource.svg" width="88" alt="咔嚓应用图标"></p>
 <h1 align="center">咔嚓 · Kacha</h1>
 <p align="center">常驻 Mac 菜单栏的截图工具。框选、标注、贴图和中英文识别，全程在本机处理。</p>
 <p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
