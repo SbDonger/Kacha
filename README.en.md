@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/Icon.png" width="88" alt="Kacha app icon"></p>
+<p align="center"><img src="docs/IconSource.svg" width="88" alt="Kacha app icon"></p>
 <h1 align="center">Kacha · 咔嚓</h1>
 <p align="center">Capture, annotate, pin and read text from screenshots on your Mac.</p>
 <p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
