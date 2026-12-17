@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">咔嚓 · Kacha</title>
+  <rect id="tile" width="1024" height="1024" rx="222" fill="#fff"/>
+  <g fill="none" stroke="#070707" stroke-linecap="round" stroke-linejoin="round">
+    <g id="viewfinder" stroke-width="31">
+      <path d="M145 290V211Q145 171 186 171H258"/>
+      <path d="M766 171H838Q879 171 879 211V290"/>
+      <path d="M879 734V813Q879 853 838 853H766"/>
+      <path d="M258 853H186Q145 853 145 813V734"/>
+    </g>
+    <g id="surprise" stroke-width="25">
+      <path d="M197 425L248 438 M250 340L284 376 M335 306L342 350"/>
+    </g>
+    <g id="fish" fill="#ffdf3c" stroke-width="18">
+      <path id="far-fin" d="M272 624C205 619 198 689 286 696Z"/>
+      <path id="dorsal-fins" d="M441 370C466 324 508 285 540 293C564 299 566 326 554 357C597 316 640 313 651 339C658 356 648 376 637 392C676 363 706 366 715 386C723 403 712 425 697 444C733 426 763 439 738 478L727 496C757 479 772 507 742 529L674 551Z"/>
+      <path id="body" stroke="none" d="M343 432C395 360 489 335 584 369C674 401 740 482 744 589C778 536 829 485 860 499C891 513 879 557 856 607C852 616 852 623 856 635C881 718 826 759 744 668C697 739 611 794 495 792C370 790 259 734 259 612C259 543 286 481 343 432Z"/>
+      <path id="belly" stroke="none" fill="#ffed91" d="M305 719C370 692 478 696 535 788C440 800 351 768 305 719Z"/>
+      <path id="outline" fill="none" stroke-width="20" d="M343 432C395 360 489 335 584 369C674 401 740 482 744 589C778 536 829 485 860 499C891 513 879 557 856 607C852 616 852 623 856 635C881 718 826 759 744 668C697 739 611 794 495 792C370 790 259 734 259 612C259 543 286 481 343 432Z"/>
+      <g id="eyes" fill="#fff">
+        <ellipse cx="360" cy="513" rx="76" ry="84" transform="rotate(12 360 513)"/>
+        <ellipse cx="500" cy="528" rx="86" ry="90"/>
+      </g>
+      <g id="pupils" fill="#070707" stroke="none">
+        <ellipse cx="373" cy="514" rx="17" ry="19"/>
+        <ellipse cx="500" cy="528" rx="17" ry="18"/>
+      </g>
+      <ellipse id="mouth" cx="403" cy="673" rx="18" ry="22" stroke-width="15"/>
+      <g id="near-fin" fill="none">
+        <path d="M619 666C667 690 682 739 642 750C617 756 576 742 559 708"/>
+        <path stroke-width="12" d="M596 695L618 712"/>
+      </g>
+      <path id="tail-stripes" fill="none" stroke-width="13" d="M789 588Q806 575 826 565 M787 619L813 618 M783 649L809 663"/>
+    </g>
+  </g>
+</svg>

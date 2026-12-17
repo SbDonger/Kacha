@@ -24,7 +24,7 @@ trap 'rm -rf -- "$stage"' EXIT
 app="$stage/咔嚓.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 cp Info.plist "$app/Contents/"
-if [[ ! -e build/Kacha.icns || Icon.swift -nt build/Kacha.icns || docs/IconSource.png -nt build/Kacha.icns ]]; then
+if [[ ! -e build/Kacha.icns || Icon.swift -nt build/Kacha.icns || docs/IconSource.svg -nt build/Kacha.icns ]]; then
   swift Icon.swift
   iconutil -c icns build/Kacha.iconset
 fi
