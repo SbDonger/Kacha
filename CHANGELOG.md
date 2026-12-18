@@ -1,5 +1,13 @@
 # 更新日志 · Changelog
 
+## 1.0.4 · 2026-12-18
+
+- 应用图标改用矢量小鱼：从 `docs/IconSource.svg` 直接绘制全部十种 macOS 图标尺寸，保留纯白底和透明圆角，小尺寸更清晰。
+- 菜单栏状态图标改为线条小鱼模板，在深浅菜单栏下自动适配；中英文 README 直接显示矢量应用图标。
+- 功能与 1.0.3 保持一致，仅更新图标与文档。
+
+New vector fish app icon drawn directly from `docs/IconSource.svg` for all ten macOS icon sizes, a new line-art fish menu bar status icon, and vector app icons in both READMEs.
+
 ## 1.0.3 · 2026-12-16
 
 - 修复画笔等工具拖动时按 ⌘Z 后继续移动鼠标导致的崩溃。

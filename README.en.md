@@ -4,7 +4,7 @@
 <p align="center"><code>macOS 14+</code> · <code>Apple Silicon</code> · <code>Swift + AppKit</code> · <a href="LICENSE">MIT</a></p>
 <p align="center"><a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#installation">Installation</a> · <a href="#troubleshooting">Troubleshooting</a></p>
 
-**[Download Kacha v1.0.3 Preview (DMG, 1.6 MB)](https://github.com/SbDonger/Kacha/releases/download/v1.0.3/Kacha-1.0.3-arm64.dmg)** · [Release notes](https://github.com/SbDonger/Kacha/releases/tag/v1.0.3)
+**[Download Kacha v1.0.4 Preview (DMG, 0.4 MB)](https://github.com/SbDonger/Kacha/releases/download/v1.0.4/Kacha-1.0.4-arm64.dmg)** · [Release notes](https://github.com/SbDonger/Kacha/releases/tag/v1.0.4)
 
 Requires an Apple Silicon Mac (M series) running macOS 14 or later. Intel Macs are not supported.
 
@@ -20,24 +20,24 @@ Press **⌥A** to start. Select a window or drag a rectangle, then double-click 
 ## Installation
 
 1. **Before upgrading**, save any pins and OCR results you need, quit Kacha and back up the old app.
-2. **Install.** Open `Kacha-1.0.3-arm64.dmg`, drag 咔嚓 to Applications and replace the old version if prompted. Eject the disk image and launch 咔嚓 from Applications. Look for the viewfinder icon in the menu bar.
+2. **Install.** Open `Kacha-1.0.4-arm64.dmg`, drag 咔嚓 to Applications and replace the old version if prompted. Eject the disk image and launch 咔嚓 from Applications. Look for the fish icon in the menu bar.
 3. **Grant access.** Press **⌥A** and allow screen recording in System Settings → Privacy & Security. Quit and reopen the app if prompted. If access is already enabled but the prompt keeps appearing, see [Troubleshooting](#troubleshooting).
 4. **Try it.** Press **⌥A**, select a small region and press Return. Paste with **⌘V** in an app that accepts images.
 
 <details>
 <summary>Optional SHA-256 check</summary>
 
-Run `shasum -a 256 Kacha-1.0.3-arm64.dmg` in the download folder. If the digest differs from the value below, do not install the file. A matching digest verifies file contents only and does not establish Apple notarization.
+Run `shasum -a 256 Kacha-1.0.4-arm64.dmg` in the download folder. If the digest differs from the value below, do not install the file. A matching digest verifies file contents only and does not establish Apple notarization.
 
 ```text
-9c562e503eed72786c7fd6273c50722c4c82575085f4f7d2b107cca5c5acf73e
+a75976b43fb06be71ba9594ec51bd53339ee7f70e66d93c2ac331f708170040d
 ```
 
 </details>
 
 ### Build from source
 
-Use Xcode or Apple Command Line Tools with the macOS 15 SDK or later. There are no third-party runtime dependencies. The commands below build the default branch. To build the preview specifically, run `git switch --detach v1.0.3` before `bash build.sh`.
+Use Xcode or Apple Command Line Tools with the macOS 15 SDK or later. There are no third-party runtime dependencies. The commands below build the default branch. To build the preview specifically, run `git switch --detach v1.0.4` before `bash build.sh`.
 
 ```sh
 git clone https://github.com/SbDonger/Kacha.git
